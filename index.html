@@ -156,7 +156,7 @@ footer.ft a{color:var(--ac);font-weight:600;text-decoration:underline;text-under
     <div class="g2">
       <div><label for="maxc">Caracteres por linha <span class="tip" tabindex="0" data-tip="Limite de cada linha. Padrão Netflix: 42.">?</span></label><input type="number" id="maxc" value="42" min="20" max="60"></div>
       <div><label for="cps">Meta de caracteres/s <span class="tip" tabindex="0" data-tip="Velocidade de leitura desejada. Legendas mais rápidas que isso são unidas à vizinha quando possível. Nenhuma palavra é cortada ou resumida. Use 0 para desligar.">?</span></label><input type="number" id="cps" value="20" step="1" min="0"></div>
-      <div><label for="mind">Duração mínima (s) <span class="tip" tabindex="0" data-tip="Tempo mínimo na tela. Se a próxima fala começar antes disso, a legenda fica mais curta para não se sobrepor.">?</span></label><input type="number" id="mind" value="0.833" step="0.01"></div>
+      <div><label for="mind">Duração mínima (s) <span class="tip" tabindex="0" data-tip="Tempo mínimo na tela. Se a próxima fala começar antes disso, a legenda fica mais curta para não se sobrepor.">?</span></label><input type="number" id="mind" value="1" step="0.01"></div>
       <div><label for="maxd">Duração máxima (s) <span class="tip" tabindex="0" data-tip="Tempo máximo na tela. Falas mais longas são divididas em mais de uma legenda.">?</span></label><input type="number" id="maxd" value="7" step="0.5"></div>
       <div><label for="maxl">Linhas por legenda <span class="tip" tabindex="0" data-tip="1 ou 2. Padrão: 2.">?</span></label><input type="number" id="maxl" value="2" min="1" max="2"></div>
       <div><label for="gap">Intervalo mínimo (s) <span class="tip" tabindex="0" data-tip="Espaço mínimo entre o fim de uma legenda e o início da próxima. 0,085 s equivale a cerca de 2 quadros.">?</span></label><input type="number" id="gap" value="0.085" min="0" step="0.005"></div>
@@ -192,7 +192,7 @@ footer.ft a{color:var(--ac);font-weight:600;text-decoration:underline;text-under
       <label for="key"><span id="keyName">Chave da API OpenAI</span> <span class="tip" tabindex="0" id="keyTip" data-tip="">?</span></label>
       <input type="password" id="key" placeholder="sk-..." autocomplete="off">
       <label class="chk"><input type="checkbox" id="remember"> Lembrar a chave neste navegador <span class="tip" tabindex="0" data-tip="A chave fica guardada neste navegador e é preenchida sozinha na próxima vez. Só marque num computador que só você usa: quem abrir esta página nele poderá usar a sua chave. Desmarque para apagá-la.">?</span></label>
-      <label class="chk" id="evBox"><input type="checkbox" id="events" checked> Marcar sons (risos, aplausos…) <span class="tip" tabindex="0" data-tip="O Scribe coloca entre parênteses sons que não são fala, como (risos) ou (aplausos), igual à legenda oficial. Desmarque se não quiser.">?</span></label>
+      <label class="chk" id="evBox"><input type="checkbox" id="events"> Marcar sons (risos, aplausos…) <span class="tip" tabindex="0" data-tip="O Scribe coloca entre parênteses sons que não são fala, como (risos) ou (aplausos), igual à legenda oficial. Vem desmarcado; marque se quiser.">?</span></label>
       <div id="ctxBox">
         <label for="ctx">Contexto (opcional) <span class="tip" tabindex="0" id="ctxTip" data-tip="Liste nomes de pessoas, lugares, marcas e termos técnicos com a grafia certa. O gpt-transcribe usa isso para escrever do jeito certo.&#10;&#10;Neste modo o texto vem do gpt-transcribe e os tempos vêm do whisper-1, alinhados palavra por palavra.">?</span></label>
         <textarea id="ctx" rows="3" placeholder="Ex.: Entrevista sobre tecnologia. Nomes: Ana Ribeiro, Carlos Mendes. Termos: inteligência artificial, Nubank, ChatGPT."></textarea>
@@ -792,7 +792,7 @@ document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => exportAs(b.
 /* ===== Preços e datas de referência: tudo o que envelhece fica aqui ===== */
 const REF = {
   data: 'novembro de 2026',                                              // quando os preços foram conferidos
-  preco: {whisper: .006, gpt: .0045, groq: .111 / 60, scribe: .20 / 60},   // US$ por minuto de áudio
+  preco: {whisper: .006, gpt: .0045, groq: .111 / 60, scribe: .20 / 60, termos: .05 / 60},   // US$ por minuto de áudio (termos: adicional do Scribe quando há termos no contexto)
   whisper1: 'A OpenAI anunciou que ele será desligado em fev/2027.'
 };
 const PRICE = REF.preco;
@@ -810,9 +810,9 @@ function showCost() {
   el.hidden = false;   // a linha do custo fica sempre lá, para a altura dos cartões não mudar
   if (m === 'local') { el.innerHTML = 'Custo: <b>grátis</b> (roda no seu computador)'; return; }
   if (!durSec) { el.innerHTML = `Custo estimado: <span style="color:var(--mut)">escolha um arquivo · preços de ${REF.data}</span>`; return; }
-  const kt = m === 'scribe' && sTerms().length ? 1.2 : 1, min = durSec / 60, v = min * (m === 'groq' ? PRICE.groq : m === 'scribe' ? PRICE.scribe * kt : PRICE.whisper + (m === 'gpt' ? PRICE.gpt : 0));
+  const kt = m === 'scribe' && sTerms().length ? PRICE.termos : 0, min = durSec / 60, v = min * (m === 'groq' ? PRICE.groq : m === 'scribe' ? PRICE.scribe + kt : PRICE.whisper + (m === 'gpt' ? PRICE.gpt : 0));
   el.hidden = false;
-  el.innerHTML = `Custo estimado: <b>${usd(v)}</b> (${min < 1 ? Math.round(durSec) + ' s' : Math.round(min) + ' min'}) · <span style="color:var(--mut)">preços de ${REF.data}</span> <span class="tip" tabindex="0" data-tip="Scribe v3: ${usd(PRICE.scribe)} por minuto, +20% se houver termos no contexto.&#10;Groq: ${usd(PRICE.groq)} por minuto (mínimo de 10 s por envio).&#10;whisper-1: ${usd(PRICE.whisper)} por minuto.&#10;gpt-transcribe + whisper-1: ${usd(PRICE.whisper + PRICE.gpt)} por minuto, porque o áudio é transcrito pelos dois.&#10;&#10;No modo gpt-transcribe o custo pode subir um pouco se alguma parte precisar ser reenviada. O valor real aparece no fim da transcrição. Preços de referência: ${REF.data}.">?</span>`;
+  el.innerHTML = `Custo estimado: <b>${usd(v)}</b> (${min < 1 ? Math.round(durSec) + ' s' : Math.round(min) + ' min'}) · <span style="color:var(--mut)">preços de ${REF.data}</span> <span class="tip" tabindex="0" data-tip="Scribe v3: ${usd(PRICE.scribe)} por minuto, +${usd(PRICE.termos)} por minuto se houver termos no contexto.&#10;Groq: ${usd(PRICE.groq)} por minuto (mínimo de 10 s por envio).&#10;whisper-1: ${usd(PRICE.whisper)} por minuto.&#10;gpt-transcribe + whisper-1: ${usd(PRICE.whisper + PRICE.gpt)} por minuto, porque o áudio é transcrito pelos dois.&#10;&#10;No modo gpt-transcribe o custo pode subir um pouco se alguma parte precisar ser reenviada. O valor real aparece no fim da transcrição. Preços de referência: ${REF.data}.">?</span>`;
 }
 const status = (t, err) => { $('st').textContent = t; $('st').className = err ? 'err' : ''; };
 const files = {};
@@ -939,7 +939,7 @@ async function scribeCall() {   // ElevenLabs Scribe v3: arquivo inteiro, tempo 
     const r = await post('https://api.elevenlabs.io/v1/speech-to-text', {'xi-api-key': $('key').value.trim()}, fd, 'ElevenLabs');
     const j = await r.json().catch(() => ({}));
     if (r.ok) {
-      spent.s += durSec * (kt.length ? 1.2 : 1);
+      spent.s += durSec * (kt.length ? (PRICE.scribe + PRICE.termos) / PRICE.scribe : 1);
       const out = []; let spk = null;
       for (const w of (j.words || [])) {
         if (w.type === 'spacing' || !(w.text || '').trim() || w.start == null) continue;
@@ -1222,7 +1222,7 @@ $('remember').onchange = saveKey; $('key').addEventListener('input', () => { key
 const CTXTIP = {
   gpt: 'Liste nomes de pessoas, lugares, marcas e termos técnicos com a grafia certa. O gpt-transcribe usa isso para escrever do jeito certo.\n\nNeste modo o texto vem do gpt-transcribe e os tempos vêm do whisper-1, alinhados palavra por palavra.',
   groq: 'Liste nomes de pessoas, lugares, marcas e termos técnicos com a grafia certa, no idioma do áudio. O Whisper usa isso como pista de escrita (até cerca de 200 palavras).',
-  scribe: 'Separe os termos por vírgula (nomes, marcas, gírias). Cada termo pode ter até 5 palavras. O Scribe dá preferência a essas grafias. Usar termos custa 20% a mais.'
+  scribe: 'Separe os termos por vírgula (nomes, marcas, gírias). Cada termo pode ter até 5 palavras. O Scribe dá preferência a essas grafias. Usar termos custa 25% a mais (US$ 0,05 por hora de áudio).'
 };
 $('ctx').addEventListener('input', showCost);
 (() => {   // balão de ajuda dos "?"
