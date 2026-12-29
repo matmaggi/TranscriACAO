@@ -8,6 +8,8 @@ O TranscriAÇÃO transforma o áudio de um arquivo em legendas com tempo, quebra
 
 ### Arquivo
 - Aceita arquivos de áudio ou vídeo (de vídeo, só o áudio é usado).
+- **Fila de arquivos:** escolha ou arraste vários de uma vez. Eles são transcritos um de cada vez, com o mesmo idioma, regras e motor, e o custo estimado soma todos. Se a chave for recusada ou a cota acabar, a fila para.
+- **Predefinições:** guarde o idioma, as regras de legenda, o motor, o modelo local, o contexto e a opção de marcar sons de uma série, para não refazer tudo a cada episódio. A chave não entra.
 - Mais de 40 idiomas, com detecção automática do idioma do áudio.
 
 ### Motores de transcrição
@@ -43,10 +45,17 @@ As quebras de linha evitam separar artigos, preposições e pronomes da palavra 
 - **Atalhos de teclado** (Alt = Option no Mac): Alt+P tocar/pausar, Alt+R ouvir a legenda, Alt+I e Alt+O marcar início e fim no tempo atual, Alt+S dividir no tempo atual, Alt+U unir com a próxima, Alt+↑/↓ legenda anterior/próxima, Alt+J/L voltar/avançar 2 s.
 - **Refazer legendas** com as regras atuais, escolhendo entre manter suas edições ou voltar à transcrição original.
 - **↩ Desfazer** até 100 passos (também com Ctrl+Z fora dos campos de texto).
-- **Salvamento automático:** a transcrição e as edições ficam guardadas no navegador. Ao abrir a página de novo, ela oferece restaurar o trabalho.
+- **Trabalhos salvos:** cada transcrição vira um trabalho guardado no navegador, salvo sozinho enquanto você edita. Dá para reabrir ou excluir quando quiser. O arquivo de áudio ou vídeo não é guardado: para ouvir de novo, carregue-o outra vez.
+
+### Aviso na aba
+- Enquanto trabalha, o título da aba mostra a porcentagem, como **46% · TranscriAÇÃO**. Quando o serviço não informa o andamento (no envio de um arquivo inteiro, por exemplo), mostra **Transcrevendo…**.
+- Quando termina, pisca entre **✅ PRONTO!** e o número de legendas até você voltar para a aba.
+- Se parar por erro ou cota, pisca **⚠️ PAROU**.
+- Se você já estiver na aba, nada pisca. Numa fila, o aviso vem só no fim de todos os arquivos.
+- Se você tentar fechar a aba no meio de uma transcrição, o navegador pede confirmação.
 
 ### Exportação
 SRT, VTT, TTML e TXT.
 
 ## Privacidade
-No modo local, nada sai do seu computador. Nos serviços online, o áudio é enviado apenas para o serviço escolhido. A chave de API só fica guardada no navegador se você marcar essa opção. O salvamento automático guarda a transcrição só neste navegador.
+No modo local, nada sai do seu computador. Nos serviços online, o áudio é enviado apenas para o serviço escolhido. A chave de API só fica guardada no navegador se você marcar essa opção. Os trabalhos salvos e as predefinições ficam só neste navegador.
