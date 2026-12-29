@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data: blob:; media-src blob:; connect-src blob: data: https://cdn.jsdelivr.net https://api.elevenlabs.io https://api.openai.com https://api.groq.com https://huggingface.co https://*.huggingface.co https://*.hf.co; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TranscriAÇÃO – Transcreva áudio ou vídeo em legendas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -69,8 +70,6 @@ audio{width:100%}
 .wavebar input[type=range]{width:130px;accent-color:var(--ac);padding:0;border:0;background:none}
 #wavemsg{margin:6px 0 0}
 #wavemsg button{padding:3px 10px;font-size:13px}
-.saved{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin:0 0 10px;padding:8px 12px;background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--amber);border-radius:10px;font-size:13.5px}
-.saved button{padding:3px 10px;font-size:13px}
 #cancel{width:100%;margin-top:8px;color:var(--err);border-color:var(--err);font-weight:600}
 dialog#redo{max-width:460px;border:1px solid var(--bd);border-top:4px solid var(--blue);border-radius:12px;background:var(--card);color:var(--tx);padding:20px}
 dialog#redo::backdrop{background:#0008}
@@ -128,20 +127,29 @@ footer.ft a{color:var(--ac);font-weight:600;text-decoration:underline;text-under
 .ajuda-box li{margin:3px 0}
 /* ===== PIX ===== */
 .pix{user-select:all;-webkit-user-select:all;cursor:pointer;color:var(--tx);overflow-wrap:anywhere}
+/* ===== fila, trabalhos salvos e predefinições ===== */
+.row{display:flex;gap:6px}.row select{flex:1;min-width:0}.mini{padding:3px 9px;font-size:13px}
+#jobs{margin:0 0 10px;padding:7px 12px;background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--amber);border-radius:10px;font-size:13.5px}#jobs summary{cursor:pointer;font-weight:600}#jobl{max-height:230px;overflow:auto;margin-top:6px}
+.q{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}.q>button:first-child{flex:1;min-width:0;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 8px}.q.on>button:first-child{border-color:var(--ac);font-weight:600}.q span{color:var(--mut);white-space:nowrap}.q .ok{color:var(--ok)}.q .erro{color:var(--err)}.q .run{color:var(--warn)}
+#queue{margin-top:10px;font-size:13px;max-height:220px;overflow:auto}
+@media(max-width:600px){#jobl .q{flex-wrap:wrap}#jobl .q span{white-space:normal}}
 </style>
 </head>
 <body>
 <header class="fh">
-  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-bg" width="64" height="64" rx="16"/><rect class="logo-fg" x="26" y="8" width="12" height="23" rx="6"/><path class="logo-st" d="M19.5 26a12.5 12.5 0 0 0 25 0M32 38.5V43" stroke-width="3.5"/><rect class="logo-fg" x="12" y="48" width="40" height="5" rx="2.5"/><rect class="logo-fg" x="20" y="56" width="24" height="4" rx="2"/></svg><h1>TranscriAÇÃO</h1><span class="ajuda" tabindex="0" role="button" aria-label="Sobre o TranscriAÇÃO">?<div class="ajuda-box" role="tooltip"><h2>TranscriAÇÃO</h2><p><b>Transcreva áudio ou vídeo e gere legendas prontas, seguindo as suas regras de legendagem.</b></p><p>O TranscriAÇÃO transforma o áudio de um arquivo em legendas com tempo, quebras de linha e duração já ajustados. Dá para usar serviços online ou rodar o Whisper direto no seu computador, de graça.</p><h3>Funcionalidades</h3><h4>Arquivo</h4><ul><li>Aceita arquivos de áudio ou vídeo (de vídeo, só o áudio é usado).</li><li>Mais de 40 idiomas, com detecção automática do idioma do áudio.</li></ul><h4>Motores de transcrição</h4><ul><li><b>ElevenLabs Scribe v3</b> (recomendado; aceita vídeos grandes diretamente).</li><li><b>Groq:</b> Whisper large-v3 (refaz automaticamente os trechos que voltam sem pontuação).</li><li><b>OpenAI:</b> whisper-1, ou gpt-transcribe + whisper-1.</li><li><b>Local (no seu PC):</b> Whisper large-v3, sem custo e sem enviar nada para a internet.<ul><li>Modelos: Large-v3 Turbo (melhor texto, ~800 MB), Small (tempos por palavra, ~250 MB), Base (rápido, ~100 MB) e Tiny (rascunho, ~40 MB).</li><li>Usa a placa de vídeo (WebGPU) quando disponível; sem ela, usa o processador.</li><li>O modelo é baixado só na primeira vez e pode ficar no cache do navegador ou numa pasta escolhida por você.</li><li>A biblioteca do Whisper roda isolada num <i>worker</i>, sem acesso às chaves de API guardadas no navegador.</li></ul></li><li>Custo estimado exibido antes de transcrever, com a data dos preços de referência.</li><li><b>Cancelar</b> a transcrição a qualquer momento (o que já foi enviado aos serviços pode ser cobrado).</li><li>Arquivos em formatos que a OpenAI e a Groq não aceitam (MKV, AVI, MOV…) são convertidos no navegador antes do envio.</li><li>Campo de <b>contexto</b> opcional (nomes, termos, assunto) para melhorar a transcrição.</li><li>Opção de <b>marcar sons</b> (risos, aplausos…).</li></ul><h4>Regras de legenda (editáveis)</h4><ul><li>Caracteres por linha</li><li>Meta de caracteres por segundo</li><li>Duração mínima e máxima</li><li>Linhas por legenda</li><li>Intervalo mínimo entre legendas</li><li>Quebrar em pausas a partir de X segundos</li><li>Tempo extra no fim da legenda</li></ul><p>As quebras de linha evitam separar artigos, preposições e pronomes da palavra seguinte, e frases novas sempre começam no início de uma linha.</p><h4>Edição</h4><ul><li>Lista de legendas com texto e tempos editáveis, com botões compactos para ouvir, dividir, unir e excluir.</li><li>Avisos em vermelho para o que está fora das regras. A velocidade de leitura (car./s) aparece em cada legenda e, acima da meta, vira um alerta à parte, em laranja, que não conta como erro.</li><li><b>Onda sonora</b> do áudio, com as legendas desenhadas por cima: clique para ir ao ponto, arraste as bordas de uma legenda para ajustar entrada e saída, use a roda do mouse para rolar e o zoom para ver de 4 a 60 segundos.</li><li><b>Atalhos de teclado</b> (Alt = Option no Mac): Alt+P tocar/pausar, Alt+R ouvir a legenda, Alt+I e Alt+O marcar início e fim no tempo atual, Alt+S dividir no tempo atual, Alt+U unir com a próxima, Alt+↑/↓ legenda anterior/próxima, Alt+J/L voltar/avançar 2 s.</li><li><b>Refazer legendas</b> com as regras atuais, escolhendo entre manter suas edições ou voltar à transcrição original.</li><li><b>↩ Desfazer</b> até 100 passos (também com Ctrl+Z fora dos campos de texto).</li><li><b>Salvamento automático:</b> a transcrição e as edições ficam guardadas no navegador. Ao abrir a página de novo, ela oferece restaurar o trabalho.</li></ul><h4>Exportação</h4><p>SRT, VTT, TTML e TXT.</p><h3>Privacidade</h3><p>No modo local, nada sai do seu computador. Nos serviços online, o áudio é enviado apenas para o serviço escolhido. A chave de API só fica guardada no navegador se você marcar essa opção. O salvamento automático guarda a transcrição só neste navegador.</p></div></span></div>
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-bg" width="64" height="64" rx="16"/><rect class="logo-fg" x="26" y="8" width="12" height="23" rx="6"/><path class="logo-st" d="M19.5 26a12.5 12.5 0 0 0 25 0M32 38.5V43" stroke-width="3.5"/><rect class="logo-fg" x="12" y="48" width="40" height="5" rx="2.5"/><rect class="logo-fg" x="20" y="56" width="24" height="4" rx="2"/></svg><h1>TranscriAÇÃO</h1><span class="ajuda" tabindex="0" role="button" aria-label="Sobre o TranscriAÇÃO">?<div class="ajuda-box" role="tooltip"><h2>TranscriAÇÃO</h2><p><b>Transcreva áudio ou vídeo e gere legendas prontas, seguindo as suas regras de legendagem.</b></p><p>O TranscriAÇÃO transforma o áudio de um arquivo em legendas com tempo, quebras de linha e duração já ajustados. Dá para usar serviços online ou rodar o Whisper direto no seu computador, de graça.</p><h3>Funcionalidades</h3><h4>Arquivo</h4><ul><li>Aceita arquivos de áudio ou vídeo (de vídeo, só o áudio é usado).</li><li><b>Fila de arquivos:</b> escolha ou arraste vários de uma vez. Eles são transcritos um de cada vez, com o mesmo idioma, regras e motor, e o custo estimado soma todos. Se a chave for recusada ou a cota acabar, a fila para.</li><li><b>Predefinições:</b> guarde o idioma, as regras de legenda, o motor, o modelo local, o contexto e a opção de marcar sons de uma série, para não refazer tudo a cada episódio. A chave não entra.</li><li>Mais de 40 idiomas, com detecção automática do idioma do áudio.</li></ul><h4>Motores de transcrição</h4><ul><li><b>ElevenLabs Scribe v3</b> (recomendado; aceita vídeos grandes diretamente).</li><li><b>Groq:</b> Whisper large-v3 (refaz automaticamente os trechos que voltam sem pontuação).</li><li><b>OpenAI:</b> whisper-1, ou gpt-transcribe + whisper-1.</li><li><b>Local (no seu PC):</b> Whisper large-v3, sem custo e sem enviar nada para a internet.<ul><li>Modelos: Large-v3 Turbo (melhor texto, ~800 MB), Small (tempos por palavra, ~250 MB), Base (rápido, ~100 MB) e Tiny (rascunho, ~40 MB).</li><li>Usa a placa de vídeo (WebGPU) quando disponível; sem ela, usa o processador.</li><li>O modelo é baixado só na primeira vez e pode ficar no cache do navegador ou numa pasta escolhida por você.</li><li>A biblioteca do Whisper roda isolada num <i>worker</i>, sem acesso às chaves de API guardadas no navegador.</li></ul></li><li>Custo estimado exibido antes de transcrever, com a data dos preços de referência.</li><li><b>Cancelar</b> a transcrição a qualquer momento (o que já foi enviado aos serviços pode ser cobrado).</li><li>Arquivos em formatos que a OpenAI e a Groq não aceitam (MKV, AVI, MOV…) são convertidos no navegador antes do envio.</li><li>Campo de <b>contexto</b> opcional (nomes, termos, assunto) para melhorar a transcrição.</li><li>Opção de <b>marcar sons</b> (risos, aplausos…).</li></ul><h4>Regras de legenda (editáveis)</h4><ul><li>Caracteres por linha</li><li>Meta de caracteres por segundo</li><li>Duração mínima e máxima</li><li>Linhas por legenda</li><li>Intervalo mínimo entre legendas</li><li>Quebrar em pausas a partir de X segundos</li><li>Tempo extra no fim da legenda</li></ul><p>As quebras de linha evitam separar artigos, preposições e pronomes da palavra seguinte, e frases novas sempre começam no início de uma linha.</p><h4>Edição</h4><ul><li>Lista de legendas com texto e tempos editáveis, com botões compactos para ouvir, dividir, unir e excluir.</li><li>Avisos em vermelho para o que está fora das regras. A velocidade de leitura (car./s) aparece em cada legenda e, acima da meta, vira um alerta à parte, em laranja, que não conta como erro.</li><li><b>Onda sonora</b> do áudio, com as legendas desenhadas por cima: clique para ir ao ponto, arraste as bordas de uma legenda para ajustar entrada e saída, use a roda do mouse para rolar e o zoom para ver de 4 a 60 segundos.</li><li><b>Atalhos de teclado</b> (Alt = Option no Mac): Alt+P tocar/pausar, Alt+R ouvir a legenda, Alt+I e Alt+O marcar início e fim no tempo atual, Alt+S dividir no tempo atual, Alt+U unir com a próxima, Alt+↑/↓ legenda anterior/próxima, Alt+J/L voltar/avançar 2 s.</li><li><b>Refazer legendas</b> com as regras atuais, escolhendo entre manter suas edições ou voltar à transcrição original.</li><li><b>↩ Desfazer</b> até 100 passos (também com Ctrl+Z fora dos campos de texto).</li><li><b>Trabalhos salvos:</b> cada transcrição vira um trabalho guardado no navegador, salvo sozinho enquanto você edita. Dá para reabrir ou excluir quando quiser. O arquivo de áudio ou vídeo não é guardado: para ouvir de novo, carregue-o outra vez.</li></ul><h4>Aviso na aba</h4><ul><li>Enquanto trabalha, o título da aba mostra a porcentagem, como <b>46% · TranscriAÇÃO</b>. Quando o serviço não informa o andamento (no envio de um arquivo inteiro, por exemplo), mostra <b>Transcrevendo…</b>.</li><li>Quando termina, pisca entre <b>✅ PRONTO!</b> e o número de legendas até você voltar para a aba.</li><li>Se parar por erro ou cota, pisca <b>⚠️ PAROU</b>.</li><li>Se você já estiver na aba, nada pisca. Numa fila, o aviso vem só no fim de todos os arquivos.</li><li>Se você tentar fechar a aba no meio de uma transcrição, o navegador pede confirmação.</li></ul><h4>Exportação</h4><p>SRT, VTT, TTML e TXT.</p><h3>Privacidade</h3><p>No modo local, nada sai do seu computador. Nos serviços online, o áudio é enviado apenas para o serviço escolhido. A chave de API só fica guardada no navegador se você marcar essa opção. Os trabalhos salvos e as predefinições ficam só neste navegador.</p></div></span></div>
   <p class="sub">Transcreva áudio ou vídeo e crie legendas.</p>
 </header>
 <main>
   <div class="card">
     <h2>1. Arquivo</h2>
-    <div class="filepick" id="drop" role="button" tabindex="0" aria-label="Escolher arquivo de áudio ou vídeo"><div class="dz">Clique aqui ou arraste o arquivo</div><p id="finfo">Nenhum arquivo escolhido<br>(áudio ou vídeo)</p></div>
-    <input type="file" id="file" accept="audio/*,video/*" hidden>
+    <div class="filepick" id="drop" role="button" tabindex="0" aria-label="Escolher arquivos de áudio ou vídeo"><div class="dz">Clique aqui ou arraste os arquivos</div><p id="finfo">Nenhum arquivo escolhido<br>(áudio ou vídeo)</p></div>
+    <input type="file" id="file" accept="audio/*,video/*,.mkv,.avi" multiple hidden>
+    <div id="queue" hidden></div>
     <p class="hint just">Se for um vídeo, só o áudio é usado. Vídeos muito grandes (acima de ~1 GB) podem precisar ser convertidos para áudio antes, exceto no ElevenLabs Scribe, que aceita o vídeo direto. <span class="tip" tabindex="0" data-tip="Como converter com o VLC (grátis, videolan.org):&#10;1. Menu Mídia → Converter/Salvar.&#10;2. Clique em Adicionar, escolha o vídeo e clique em Converter/Salvar.&#10;3. Em Perfil, escolha &quot;Audio - MP3&quot;.&#10;4. Em Arquivo de destino, clique em Procurar e dê um nome terminado em .mp3.&#10;5. Clique em Iniciar e carregue o MP3 aqui.&#10;&#10;Um episódio de 20 min vira cerca de 20 a 50 MB.">?</span></p>
     <div class="grow"></div>
+    <label for="serie">Predefinição (opcional) <span class="tip" tabindex="0" data-tip="Guarda o idioma, as regras de legenda, o motor, o modelo local, o contexto e a opção de marcar sons, para não refazer tudo a cada episódio de uma série. A chave não entra. Fica salva só neste navegador.">?</span></label>
+    <div class="row"><select id="serie"></select><button class="mini" id="serSave">Salvar…</button><button class="mini" id="serDel" title="Excluir a predefinição" aria-label="Excluir a predefinição" disabled>✕</button></div>
     <label for="lang">Idioma do áudio <span class="tip" tabindex="0" data-tip="Escolher o idioma evita erros de detecção, principalmente quando o áudio começa com música, ruído ou silêncio.">?</span></label>
     <select id="lang">
       <option value="">Detectar automaticamente</option>
@@ -207,7 +215,7 @@ footer.ft a{color:var(--ac);font-weight:600;text-decoration:underline;text-under
   </div>
 
   <div class="card full">
-    <div id="saved" class="saved" hidden></div>
+    <details id="jobs" hidden><summary><span id="jobsT"></span> <span class="tip" tabindex="0" data-tip="Cada transcrição fica guardada neste navegador, com as suas edições, e é salva sozinha enquanto você edita. Clique num nome para abrir o trabalho; o ✕ exclui.&#10;&#10;O arquivo de áudio ou vídeo não é guardado: para ouvir e ver a onda sonora, carregue-o de novo.">?</span></summary><div id="jobl"></div></details>
     <div class="pl"><audio id="player" controls></audio>
       <div class="wavewrap" id="wavewrap" hidden><canvas id="wave" aria-label="Onda sonora: clique para ir ao ponto; arraste as bordas das legendas para ajustar os tempos"></canvas>
         <div class="wavebar"><span>Clique para ir ao ponto · arraste as bordas de uma legenda para ajustar o tempo · roda do mouse para rolar</span>
@@ -243,7 +251,13 @@ footer.ft a{color:var(--ac);font-weight:600;text-decoration:underline;text-under
 /* Biblioteca do Whisper local. Ela só é carregada dentro de um worker isolado (sem acesso às chaves de API
    guardadas no navegador) e nunca na página. Para não depender do CDN, baixe o arquivo para o seu repositório
    e troque este endereço pelo caminho local. */
-const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
+const TJS = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1/dist/transformers.min.js';
+const TJS_HASH = 'QwHnpkx1btO5fQv6OfX5ngSdprWjma73RgkMqcFIEXqfEvgo1hnYk3K/ss3kPZ2W';   // SHA-384: se o arquivo do CDN mudar, não roda. Trocar junto com a versão
+async function loadLib(url, hash) {   // baixa, confere e só então executa (dentro do worker)
+  const b = await fetch(url).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).catch(() => { throw new Error('Não consegui carregar o Whisper local (biblioteca do jsDelivr indisponível). Verifique a internet, VPN ou bloqueador de anúncios e tente de novo.'); });
+  if (btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-384', b)))) !== hash) throw new Error('A biblioteca do Whisper não confere com a original e foi bloqueada por segurança.');
+  return import(URL.createObjectURL(new Blob([b], {type: 'text/javascript'})));
+}
 function makeCache(dir) {   // cache de modelos numa pasta escolhida pelo usuário
   const nm = r => encodeURIComponent(typeof r === 'string' ? r : r.url);
   return {
@@ -271,12 +285,14 @@ async function transcribeParts(pipe, audio, parts, o, onPart) {   // cada parte 
   return out;
 }
 const W = `
-import { pipeline, env } from '${TJS}';
+${loadLib.toString()}
+let pipeline, env;
 ${makeCache.toString()}
 ${transcribeParts.toString()}
 let key, pipe;
 self.onmessage = async ({data}) => {
   try {
+    if (!pipeline) ({pipeline, env} = await loadLib('${TJS}', '${TJS_HASH}'));
     const {model, device, dtype, audio, parts, dir} = data;
     const k = model + device + (dir ? dir.name : '');
     if (k !== key) {
@@ -291,6 +307,23 @@ self.onmessage = async ({data}) => {
 
 const $ = id => document.getElementById(id);
 let file, words = [], cues = [], worker;
+/* ---------- Título da aba: porcentagem durante o trabalho e aviso piscando no fim, até você voltar para a aba ---------- */
+const TICK = (() => {   // o Chrome atrasa os temporizadores de abas em segundo plano; os de um worker, não
+  let w = null, n = 0; const M = new Map(); return ms => new Promise(res => { if (!w) { w = new Worker(URL.createObjectURL(new Blob(['onmessage=e=>setTimeout(()=>postMessage(e.data[0]),e.data[1])'], {type: 'text/javascript'}))); w.onmessage = e => { M.get(e.data)?.(); M.delete(e.data); }; } M.set(++n, res); w.postMessage([n, ms]); });
+})();
+const TAB = {base: document.title, id: 0,
+  here: () => !document.hidden && document.hasFocus(),
+  title() {   // fila: parte já feita + fração do arquivo atual; sem como medir (envio ao Scribe, decodificação), só "Transcrevendo…"
+    if (!job && !busy) return TAB.base; const b = $('bar').style.display === 'block' ? +$('bar').value : null;
+    if (!qRun && b == null) return 'Transcrevendo… · TranscriAÇÃO';
+    const i = qRun ? qRun.i : 0, n = qRun ? qRun.n : 1; return `${Math.min(99, Math.floor((i + (b || 0) / 100) / n * 100))}% · TranscriAÇÃO`;
+  },
+  prog() { if (TAB.id) return; const t = TAB.title(); if (document.title !== t) document.title = t; },
+  async done(ok, extra) { if (TAB.here()) return; const id = TAB.id = Date.now() + Math.random(), A = ok ? '✅ PRONTO!' : '⚠️ PAROU', B = extra || 'TranscriAÇÃO'; for (let k = 0; TAB.id === id; k++) { document.title = k % 2 ? B : A; await TICK(1000); } },
+  back() { if (TAB.id && TAB.here()) { TAB.id = 0; TAB.prog(); } }};
+document.addEventListener('visibilitychange', () => { TAB.back(); setTimeout(TAB.back, 300); }); addEventListener('focus', TAB.back); addEventListener('pointerdown', TAB.back);
+const bar = v => { $('bar').style.display = v == null ? 'none' : 'block'; if (v != null) $('bar').value = v; TAB.prog(); };
+const ERR = (m, st) => Object.assign(new Error(m), {fatal: [401, 402, 403, 429].includes(st)});   // chave inválida, sem saldo ou cota: a fila para
 const BAD = new Set('a an the of to in on at by for from with and or but nor so as if that than is are was be o os um uma uns umas de do da dos das em no na nos nas por para com e ou mas que se ao aos à às pelo pela el la los las un una y con del al'.split(' '));
 const cfg = () => ({maxc:+$('maxc').value, maxl:+$('maxl').value, mind:+$('mind').value, maxd:+$('maxd').value, gap:+$('gap').value, pause:+$('pause').value, resp:+$('resp').value, cps:+$('cps').value});
 const pad = (n, l = 2) => String(n).padStart(l, '0');
@@ -521,9 +554,10 @@ function summary() {
   $('sum').innerHTML = `${cues.length} legendas · ${bad ? '<span class="w">' + bad + ' com avisos</span>' : '<span class="k">todas dentro do padrão</span>'}` +
     (fast ? ` · <span class="c">${fast} acima da meta de car./s</span>` : '');
 }
+const EMPTY = $('cues').innerHTML;
 function render() {
   const L = $('cues');
-  if (!cues.length) { L.innerHTML = '<div class="empty">Nenhuma legenda gerada.</div>'; summary(); drawWave(); return; }
+  if (!cues.length) { L.innerHTML = jid ? '<div class="empty">Nenhuma legenda.</div>' : EMPTY; summary(); drawWave(); return; }
   L.innerHTML = cues.map((x, i) => `<div class="cue" data-i="${i}"><div class="n">${i + 1}</div>
     <div class="tt"><input class="s" aria-label="Início" value="${ts(x.start, '.')}"><input class="e" aria-label="Fim" value="${ts(x.end, '.')}"></div>
     <textarea rows="2" aria-label="Texto">${esc(x.text)}</textarea><div class="meta"></div>
@@ -734,33 +768,46 @@ addEventListener('resize', drawWave);
 (function loop() { if (!$('player').paused) drawWave(); requestAnimationFrame(loop); })();
 $('player').addEventListener('seeked', drawWave);
 
-/* ---------- Salvamento automático (no navegador) ---------- */
-let saveT = null;
-function autosave(now) {
-  clearTimeout(saveT);
-  const go = () => {
-    if (!words.length && !cues.length) return;
-    kv('set', 'sessao', {v: 1, at: Date.now(), fname: file ? file.name : (restored && restored.fname) || '', words, cues,
-      engine: $('engine').value, lang: $('lang').value, cfg: cfg()}).catch(() => {});
-  };
-  if (now) go(); else saveT = setTimeout(go, 700);
+/* ---------- Trabalhos salvos (no navegador) ---------- */
+const ENGN = {scribe: 'Scribe v3', groq: 'Groq', openai: 'whisper-1', gpt: 'gpt-transcribe', local: 'Local'};
+let saveT = null, jid = null, jname = '', jeng = '';
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const saveFail = () => { $('jobs').hidden = false; $('jobsT').textContent = '⚠ Não consegui salvar neste navegador (sem espaço ou janela anônima). Exporte antes de fechar.'; };
+async function autosave(now) {
+  clearTimeout(saveT); if (!now) { saveT = setTimeout(() => autosave(true), 700); return; }
+  if (!jid) return; const id = jid;
+  try {
+    await kv('set', 'job:' + id, {v: 2, fname: jname, eng: jeng, words, cues, lang: $('lang').value, cfg: cfg()});
+    await kv('set', 'meta:' + id, {id, fname: jname, eng: jeng, at: Date.now(), n: cues.length, bad: cues.filter((_, i) => check(i).iss.length).length});
+    drawJobs();
+  } catch (e) { saveFail(); }
 }
-let restored = null;
-function hideSaved() { $('saved').hidden = true; }
-function offerSaved(d) {
-  if (!d || !(d.cues && d.cues.length)) return;
-  const when = new Date(d.at).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
-  $('saved').innerHTML = `<span>Há uma transcrição salva${d.fname ? ` de <b>${esc(d.fname)}</b>` : ''} (${when}, ${d.cues.length} legendas).</span><button id="svOk">Restaurar</button><button id="svNo">Descartar</button>`;
-  $('saved').hidden = false;
-  $('svOk').onclick = () => {
-    restored = d; words = d.words || []; cues = d.cues; hist = []; updUndo();
-    if (d.cfg) for (const k in d.cfg) if ($(k)) $(k).value = d.cfg[k];
-    if (d.lang != null) $('lang').value = d.lang;
-    hideSaved(); render();
-    status(file && file.name === d.fname ? 'Transcrição restaurada.' : `Transcrição restaurada. Para ouvir e ver a onda sonora, carregue de novo o arquivo${d.fname ? ' ' + d.fname : ''}.`);
-  };
-  $('svNo').onclick = () => { if (!confirm('Apagar a transcrição salva? Isso não pode ser desfeito.')) return; kv('set', 'sessao', null).catch(() => {}); hideSaved(); };
+async function closeWork() {   // guarda o trabalho aberto e limpa a lista
+  if (jid) await autosave(true); clearTimeout(saveT);
+  jid = null; jname = ''; jeng = ''; words = []; cues = []; hist = []; sel = -1; updUndo(); render(); drawJobs();
 }
+async function openJob(id) {
+  const d = await kv('get', 'job:' + id).catch(() => null); if (!d) return status('Este trabalho não foi encontrado.', 1);
+  await closeWork(); jid = id; jname = d.fname || ''; jeng = d.eng || ''; words = d.words || []; cues = d.cues || [];
+  if (d.cfg) for (const k in d.cfg) if ($(k)) $(k).value = d.cfg[k];
+  if (d.lang != null) $('lang').value = d.lang;
+  const q = queue.find(x => x.f.name === jname); if (q) { if (file !== q.f) attach(q.f); } else if (file && file.name !== jname) detach();
+  render(); drawJobs(); drawQueue();
+  if (!busy) status(`Trabalho aberto: ${jname || 'sem nome'}.` + (file ? '' : ` Para ouvir e ver a onda sonora, carregue de novo o arquivo${jname ? ' ' + jname : ''}.`));
+}
+async function drawJobs() {
+  const L = (await kv('range', 'meta:').catch(() => [])).filter(Boolean).sort((a, b) => b.at - a.at); $('jobs').hidden = !L.length; if (!L.length) return;
+  $('jobsT').textContent = `Trabalhos salvos (${L.length})`;
+  $('jobl').innerHTML = L.map(m => `<div class="q ${m.id === jid ? 'on' : ''}"><button data-j="${m.id}" title="Abrir este trabalho">${esc(m.fname || 'sem nome')}</button><span>${new Date(m.at).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'})}${ENGN[m.eng] ? ' · ' + ENGN[m.eng] : ''} · ${m.n} legendas${m.bad ? ` · ${m.bad} com avisos` : ''}</span><button data-d="${m.id}" class="mini" title="Excluir trabalho" aria-label="Excluir trabalho">✕</button></div>`).join('');
+}
+$('jobl').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return; if (job || busy) return status('Espere a transcrição terminar.', 1);
+  if (b.dataset.j) { if (b.dataset.j !== jid) { await openJob(b.dataset.j); $('jobs').open = false; } }
+  if (b.dataset.d) { const id = b.dataset.d; if (!confirm('Excluir este trabalho? Isso não pode ser desfeito.')) return;
+    if (id === jid) { clearTimeout(saveT); jid = null; await closeWork(); status(''); }
+    for (const k of ['meta:', 'job:']) await kv('del', k + id).catch(() => {});
+    queue.forEach(q => { if (q.jid === id) { q.jid = null; q.st = ''; } }); drawQueue(); goLabel(); showCost(); drawJobs(); }
+};
 
 /* ---------- Exportação ---------- */
 function exportAs(kind) {
@@ -777,11 +824,13 @@ function exportAs(kind) {
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([out], {type: mime + ';charset=utf-8'}));
-  a.download = (file ? file.name.replace(/\.[^.]+$/, '') : 'legenda') + '.' + kind; a.click();
+  a.download = (jname || (file && file.name) || 'legenda').replace(/\.[^.]+$/, '') + '.' + kind; a.click();
 }
 const kv = (m, k, v) => new Promise((res, rej) => {
   const r = indexedDB.open('legendas', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => rej(r.error);
-  r.onsuccess = () => { const st = r.result.transaction('kv', m === 'get' ? 'readonly' : 'readwrite').objectStore('kv'), q = m === 'get' ? st.get(k) : st.put(v, k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); };
+  r.onsuccess = () => { const db = r.result, tx = db.transaction('kv', m === 'get' || m === 'range' ? 'readonly' : 'readwrite'), st = tx.objectStore('kv'),
+    q = m === 'get' ? st.get(k) : m === 'range' ? st.getAll(IDBKeyRange.bound(k, k + '\uffff')) : m === 'del' ? st.delete(k) : st.put(v, k);
+    tx.oncomplete = () => { db.close(); res(q.result); }; tx.onabort = tx.onerror = () => { db.close(); rej(tx.error || q.error); }; };
 });
 let mdir = null;
 const showM = () => { $('mdir').textContent = mdir ? mdir.name : 'cache do navegador'; $('resetm').hidden = !mdir; };
@@ -809,10 +858,11 @@ function showCost() {
   const m = $('engine').value, el = $('cost');
   el.hidden = false;   // a linha do custo fica sempre lá, para a altura dos cartões não mudar
   if (m === 'local') { el.innerHTML = 'Custo: <b>grátis</b> (roda no seu computador)'; return; }
-  if (!durSec) { el.innerHTML = `Custo estimado: <span style="color:var(--mut)">escolha um arquivo · preços de ${REF.data}</span>`; return; }
-  const kt = m === 'scribe' && sTerms().length ? PRICE.termos : 0, min = durSec / 60, v = min * (m === 'groq' ? PRICE.groq : m === 'scribe' ? PRICE.scribe + kt : PRICE.whisper + (m === 'gpt' ? PRICE.gpt : 0));
+  const Q = queue.length > 1 ? queue.filter(q => q.st !== 'ok') : [], sec = Q.length ? Q.reduce((a, q) => a + (q.dur || 0), 0) : durSec;
+  if (!sec) { el.innerHTML = `Custo estimado: <span style="color:var(--mut)">escolha um arquivo · preços de ${REF.data}</span>`; return; }
+  const kt = m === 'scribe' && sTerms().length ? PRICE.termos : 0, min = sec / 60, v = min * (m === 'groq' ? PRICE.groq : m === 'scribe' ? PRICE.scribe + kt : PRICE.whisper + (m === 'gpt' ? PRICE.gpt : 0));
   el.hidden = false;
-  el.innerHTML = `Custo estimado: <b>${usd(v)}</b> (${min < 1 ? Math.round(durSec) + ' s' : Math.round(min) + ' min'}) · <span style="color:var(--mut)">preços de ${REF.data}</span> <span class="tip" tabindex="0" data-tip="Scribe v3: ${usd(PRICE.scribe)} por minuto, +${usd(PRICE.termos)} por minuto se houver termos no contexto.&#10;Groq: ${usd(PRICE.groq)} por minuto (mínimo de 10 s por envio).&#10;whisper-1: ${usd(PRICE.whisper)} por minuto.&#10;gpt-transcribe + whisper-1: ${usd(PRICE.whisper + PRICE.gpt)} por minuto, porque o áudio é transcrito pelos dois.&#10;&#10;No modo gpt-transcribe o custo pode subir um pouco se alguma parte precisar ser reenviada. O valor real aparece no fim da transcrição. Preços de referência: ${REF.data}.">?</span>`;
+  el.innerHTML = `Custo estimado: <b>${usd(v)}</b> (${Q.length ? Q.length + ' arquivos, ' : ''}${min < 1 ? Math.round(sec) + ' s' : Math.round(min) + ' min'}) · <span style="color:var(--mut)">preços de ${REF.data}</span> <span class="tip" tabindex="0" data-tip="Scribe v3: ${usd(PRICE.scribe)} por minuto, +${usd(PRICE.termos)} por minuto se houver termos no contexto.&#10;Groq: ${usd(PRICE.groq)} por minuto (mínimo de 10 s por envio).&#10;whisper-1: ${usd(PRICE.whisper)} por minuto.&#10;gpt-transcribe + whisper-1: ${usd(PRICE.whisper + PRICE.gpt)} por minuto, porque o áudio é transcrito pelos dois.&#10;&#10;No modo gpt-transcribe o custo pode subir um pouco se alguma parte precisar ser reenviada. O valor real aparece no fim da transcrição. Preços de referência: ${REF.data}.">?</span>`;
 }
 const status = (t, err) => { $('st').textContent = t; $('st').className = err ? 'err' : ''; };
 const files = {};
@@ -820,9 +870,9 @@ function prog(p) {
   if (p.status === 'progress' && p.total) {
     files[p.file] = {l: p.loaded, t: p.total};
     let l = 0, t = 0; for (const k in files) { l += files[k].l; t += files[k].t; }
-    $('bar').style.display = 'block'; $('bar').value = 100 * l / t;
+    bar(100 * l / t);
     status(`Baixando modelo… ${(100 * l / t).toFixed(0)}% (${(t / 1048576).toFixed(0)} MB, só na primeira vez)`);
-  } else if (p.status === 'ready') { $('bar').style.display = 'none'; status('Modelo carregado.'); }
+  } else if (p.status === 'ready') { bar(null); status('Modelo carregado.'); }
 }
 async function decodeRaw(f) {
   const ctx = new AudioContext({sampleRate: 16000});
@@ -851,7 +901,7 @@ function punct(ws, text) {   // a API devolve palavras sem pontuação; o texto 
   const toks = (text || '').trim().split(/\s+/).filter(Boolean);
   return toks.length && ws.length ? align(toks, ws, true) : ws;
 }
-function partProg(i, n) { $('bar').style.display = 'block'; $('bar').value = 100 * i / n; status(`Transcrevendo parte ${i + 1} de ${n}…`); }
+function partProg(i, n) { bar(100 * i / n); status(`Transcrevendo parte ${i + 1} de ${n}…`); }
 function pausePoint(a, lo, hi, w = 4) {   // centro da janela mais silenciosa (w × 50 ms) entre lo e hi
   const fr = 800, E = [];
   for (let i = lo; i + fr <= hi; i += fr) { let e = 0; for (let j = 0; j < fr; j++) e += a[i + j] * a[i + j]; E.push(e); }
@@ -892,7 +942,7 @@ function quietPoint(a, target, win) {   // ponto mais silencioso perto de "targe
 }
 function runLocal(audio, o) {
   return new Promise((res, rej) => {
-    if (!worker) worker = new Worker(URL.createObjectURL(new Blob([W], {type: 'text/javascript'})), {type: 'module'});
+    if (!worker) worker = new Worker(URL.createObjectURL(new Blob([W], {type: 'text/javascript'})));   // worker clássico + import(): funciona também abrindo o arquivo com duplo clique
     worker.onerror = e => { e.preventDefault && e.preventDefault(); try { worker.terminate(); } catch (x) {} worker = null;
       rej(new Error('Não consegui carregar o Whisper local (' + (e.message || 'biblioteca do jsDelivr indisponível') + '). Verifique a internet, VPN ou bloqueador de anúncios e tente de novo.')); };
     worker.onmessage = ({data: d}) => d.type === 'progress' ? prog(d.p) : d.type === 'part' ? partProg(d.i, d.n) : d.type === 'done' ? res(d.chunks) : rej(new Error(d.message));
@@ -953,7 +1003,7 @@ async function scribeCall() {   // ElevenLabs Scribe v3: arquivo inteiro, tempo 
       return out;
     }
     if (tent < 2 && (r.status === 429 || r.status >= 500)) { await wait(3000 * (tent + 1)); continue; }
-    const d = j.detail; throw new Error('ElevenLabs: ' + ((d && (d.message || (typeof d === 'string' ? d : JSON.stringify(d)))) || 'erro ' + r.status));
+    const d = j.detail; throw ERR('ElevenLabs: ' + ((d && (d.message || (typeof d === 'string' ? d : JSON.stringify(d)))) || 'erro ' + r.status), r.status);
   }
 }
 const HALL = /^(you\.?|thank you\.?|thanks for watching!?|obrigad[oa]\.?|legendas pela comunidade amara\.org|subtítulos realizados por la comunidad de amara\.org)$/i;
@@ -1002,7 +1052,7 @@ async function apiCall(blob, name, off) {
     }
     if (r.ok) { spent.w += +j.duration || 0; return punct((j.words || []).map(w => ({t: w.word.trim(), s: w.start + off, e: w.end + off})).filter(w => w.t), j.text); }
     if (tent < 2 && (r.status === 429 || r.status >= 500)) { await wait(3000 * (tent + 1)); continue; }
-    throw new Error(j.error?.message || 'Erro da API (' + r.status + ')');
+    throw ERR(j.error?.message || 'Erro da API (' + r.status + ')', r.status);
   }
 }
 let gptNoChunk = false;
@@ -1017,7 +1067,7 @@ async function gptCall(blob, name, noCtx, noChunk) {   // texto do gpt-transcrib
     const msg = j.error?.message || 'Erro da API (' + r.status + ')';
     if (r.status === 400 && /chunking/i.test(msg) && !gptNoChunk) { gptNoChunk = true; continue; }
     if (tent < 2 && (r.status === 429 || r.status >= 500)) { await wait(3000 * (tent + 1)); continue; }
-    throw new Error('gpt-transcribe: ' + msg);
+    throw ERR('gpt-transcribe: ' + msg, r.status);
   }
 }
 function near(a, b) {   // diferença de no máximo 1 letra
@@ -1120,7 +1170,7 @@ async function groqRetry(words, audio) {   // reenvia sozinhos os trechos que a 
   return words;
 }
 async function cloud(mode) {
-  if (!$('key').value.trim()) throw new Error('Informe a ' + PROV[provOf(mode)].name.toLowerCase() + '.');
+  if (!$('key').value.trim()) throw Object.assign(new Error('Informe a ' + PROV[provOf(mode)].name.toLowerCase() + '.'), {fatal: true});
   if (mode === 'scribe') return scribeCall();
   const sr = 16000, cut = (audio, sec) => {   // partes de ~sec segundos, cortadas em silêncio
     const L = sec * sr, ps = [];
@@ -1138,7 +1188,7 @@ async function cloud(mode) {
   const whisperJob = (async () => {
     if (small) return apiCall(file, file.name, 0);
     let all = [];
-    for (let i = 0; i < wparts.length; i++) { checkCancel(); all = all.concat(await apiCall(wav(audio.subarray(...wparts[i])), `parte${i + 1}.wav`, wparts[i][0] / sr)); }
+    for (let i = 0; i < wparts.length; i++) { checkCancel(); if (mode !== 'gpt') bar(100 * i / wparts.length); all = all.concat(await apiCall(wav(audio.subarray(...wparts[i])), `parte${i + 1}.wav`, wparts[i][0] / sr)); }
     return all;
   })();
   if (mode !== 'gpt') { status(`Enviando ${wparts.length} partes para a API…`); const w = await whisperJob; return mode === 'groq' ? groqRetry(w, audio) : w; }
@@ -1162,7 +1212,7 @@ async function cloud(mode) {
     for (let i = 0; i < gparts.length; i++) {   // uma parte por vez
       checkCancel();
       texts[i] = await tryPart(gparts[i][0], gparts[i][1], `trecho${i + 1}`);
-      status(`Transcrevendo com gpt-transcribe: ${++done} de ${gparts.length} partes…`);
+      status(`Transcrevendo com gpt-transcribe: ${++done} de ${gparts.length} partes…`); bar(100 * done / gparts.length);
     }
   } catch (e) { if (whErr) throw whErr; throw e; }
   const ww = await whisperJob; if (whErr) throw whErr;
@@ -1173,19 +1223,22 @@ $('cancel').onclick = () => {
   if (!job) return; job.cancelled = true; job.ctrl.abort(); if (job.stopLocal) job.stopLocal();
   $('cancel').disabled = true; status('Cancelando…');
 };
-$('go').onclick = async () => {
-  if (!file) return status('Escolha um arquivo primeiro.', 1);
-  $('go').disabled = true; $('bar').style.display = 'none'; spent = {w: 0, g: 0, q: 0, s: 0};
-  job = {ctrl: new AbortController(), cancelled: false, stopLocal: null};
+async function run() {   // transcreve o arquivo carregado; cada transcrição pronta vira um trabalho salvo
+  if (!file) { status(jid ? 'Carregue de novo o arquivo deste trabalho para transcrever.' : 'Escolha um arquivo primeiro.', 1); return {code: 'fatal', msg: 'Nenhum arquivo.'}; }
+  const f = file, eng = $('engine').value; let res;
+  $('go').disabled = true; spent = {w: 0, g: 0, q: 0, s: 0};
+  job = {ctrl: new AbortController(), cancelled: false, stopLocal: null}; bar(null);
   $('cancel').hidden = false; $('cancel').disabled = false;
   const paidNow = () => spent.w / 60 * PRICE.whisper + spent.g / 60 * PRICE.gpt + spent.q / 60 * PRICE.groq + spent.s / 60 * PRICE.scribe;
   try {
-    if ($('engine').value !== 'local') words = await cloud($('engine').value);
+    if (!durSec) durSec = await durOf(f);
+    let ws;
+    if (eng !== 'local') ws = await cloud(eng);
     else {
-      if (!$('lang').value) throw new Error('No Whisper local, escolha o idioma do áudio no item 1. Sem isso ele costuma sair traduzido para o inglês.');
+      if (!$('lang').value) throw Object.assign(new Error('No Whisper local, escolha o idioma do áudio no item 1. Sem isso ele costuma sair traduzido para o inglês.'), {fatal: true});
       const mdirOk = await checkModelDir();
       status('Decodificando áudio…');
-      const audio = await decode(file), gpu = !!navigator.gpu;
+      const audio = await decode(f), gpu = !!navigator.gpu;
       let opt = $('model').selectedOptions[0];
       if (!gpu && opt.value.includes('turbo')) { opt = [...$('model').options].find(o => o.value.includes('small')); status('Sem WebGPU: usando o modelo Small.'); }
       const turbo = opt.value.includes('turbo');
@@ -1193,20 +1246,57 @@ $('go').onclick = async () => {
       const o = {model: opt.value, device: gpu ? 'webgpu' : 'wasm', dtype, language: $('lang').value, word: opt.dataset.word === '1', parts: plan(audio), dir: mdirOk};
       status('Carregando o Whisper local…');
       const chunks = await runLocal(audio, o);
-      words = toWords(chunks);
+      ws = toWords(chunks);
     }
-    if (!words.length) throw new Error('Nenhuma fala detectada.');
+    if (!ws.length) throw new Error('Nenhuma fala detectada.');
     checkCancel();
-    words = fixDashes(sanitize(words)); const dp = dedupe(words); words = dp.ws;
-    const paid = paidNow();
-    hist = []; build(); hideSaved(); autosave(true); status(`Pronto: ${cues.length} legendas.` + (paid ? ` Custo desta transcrição: ${usd(paid)}.` : '') + ($('engine').value === 'groq' && groqFixed ? ` ${groqFixed} trecho(s) refeito(s) por virem quebrados da Groq.` : '') + (dp.removed ? ` ${dp.removed} palavras repetidas foram removidas.` : '')); $('bar').style.display = 'none';
+    const dp = dedupe(fixDashes(sanitize(ws))), paid = paidNow();
+    if (jid) await autosave(true);   // o trabalho anterior continua salvo; esta transcrição vira um trabalho novo
+    jid = newId(); jname = f.name; jeng = eng; words = dp.ws;
+    hist = []; updUndo(); sel = -1; build(); autosave(true); bar(null);
+    status(`Pronto: ${cues.length} legendas.` + (paid ? ` Custo desta transcrição: ${usd(paid)}.` : '') + (eng === 'groq' && groqFixed ? ` ${groqFixed} trecho(s) refeito(s) por virem quebrados da Groq.` : '') + (dp.removed ? ` ${dp.removed} palavras repetidas foram removidas.` : ''));
+    res = {code: '', msg: `${cues.length} legendas`, cost: paid};
   } catch (e) {
-    $('bar').style.display = 'none';
-    if (e.message === CANCEL || (job && job.cancelled)) { const pd = paidNow(); status('Cancelado.' + (pd ? ` Já cobrado até aqui: ${usd(pd)}.` : ''), 1); }
-    else status('Erro: ' + e.message, 1);
+    bar(null); const pd = paidNow();
+    if (e.message === CANCEL || (job && job.cancelled)) { status('Cancelado.' + (pd ? ` Já cobrado até aqui: ${usd(pd)}.` : ''), 1); res = {code: 'cancel', msg: 'Cancelado.', cost: pd}; }
+    else { status('Erro: ' + e.message, 1); res = {code: e.fatal ? 'fatal' : 'erro', msg: e.message, cost: pd}; }
   }
-  job = null; $('cancel').hidden = true; $('go').disabled = false;
+  job = null; $('cancel').hidden = true; $('go').disabled = busy; TAB.prog();
+  if (!busy && res.code !== 'cancel') TAB.done(!res.code, res.code ? 'Veja o que houve' : res.msg);
+  return res;
+}
+/* ---------- Fila de arquivos ---------- */
+let queue = [], busy = false, qRun = null;   // {f, st, jid, dur, msg}
+const QST = {'': 'na fila', run: 'transcrevendo…', ok: 'pronto', erro: 'erro'};
+function drawQueue() {
+  $('queue').hidden = queue.length < 2; if (queue.length < 2) return;
+  $('queue').innerHTML = `<b>Fila (${queue.length})</b><span class="tip" tabindex="0" data-tip="Os arquivos são transcritos um de cada vez, com o mesmo idioma, regras e motor. Cada um vira um trabalho salvo. Clique num nome para abrir; o ✕ tira da fila.&#10;&#10;Se você estiver em outra aba, o título desta mostra a porcentagem e avisa só quando a fila inteira terminar.">?</span>` +
+    queue.map((q, i) => `<div class="q ${q.f === file ? 'on' : ''}"><button data-q="${i}" title="Abrir este arquivo">${esc(q.f.name)}</button><span class="${q.st || 'w'}" title="${esc(q.msg || '')}">${QST[q.st || '']}</span>${busy ? '' : `<button data-rm="${i}" class="mini" title="Tirar da fila" aria-label="Tirar da fila">✕</button>`}</div>`).join('');
+}
+$('queue').onclick = async e => {
+  const b = e.target.closest('button'); if (!b || job || busy) return;
+  if (b.dataset.q != null) { const q = queue[+b.dataset.q]; if (q.jid) await openJob(q.jid); else if (q.f !== file) { await closeWork(); attach(q.f); } }
+  if (b.dataset.rm != null) queue.splice(+b.dataset.rm, 1);
+  drawQueue(); goLabel(); showCost();
 };
+async function runQueue() {
+  busy = true; $('go').disabled = true; let stop = null, total = 0; const L = queue.filter(q => q.st !== 'ok'); qRun = {i: 0, n: L.length};
+  for (const q of L) {
+    q.st = 'run'; q.msg = '';
+    if (q.f !== file) { await closeWork(); attach(q.f); } drawQueue();
+    const r = await run(); total += r.cost || 0;
+    q.st = r.code === 'cancel' ? '' : r.code ? 'erro' : 'ok'; q.msg = r.code ? r.msg : ''; if (!r.code) q.jid = jid; qRun.i++; drawQueue();
+    if (r.code === 'cancel' || r.code === 'fatal') { stop = {code: r.code, name: q.f.name, msg: r.msg}; break; }
+  }
+  busy = false; qRun = null; $('go').disabled = false;
+  const n = queue.filter(q => q.st === 'ok').length, er = queue.filter(q => q.st === 'erro').length;
+  status((stop && stop.code === 'fatal' ? `Fila interrompida em ${stop.name}: ${stop.msg.replace(/\.?$/, '.')} ` : `Fila ${stop ? 'interrompida' : 'terminada'}: `) + `${n} de ${queue.length} arquivos prontos.` +
+    (er ? ` ${er} com erro (passe o mouse sobre "erro" na fila para ver).` : '') + (total ? ` Custo total: ${usd(total)}.` : ''), n < queue.length);
+  drawQueue(); goLabel(); showCost(); if (file && !WV.pk) prepWave(); TAB.prog();
+  if (!stop || stop.code !== 'cancel') TAB.done(!stop && n === queue.length, `${n} de ${queue.length} arquivos`);
+}
+function goLabel() { const n = queue.length > 1 ? queue.filter(q => q.st !== 'ok').length : 0; $('go').textContent = n ? `Transcrever ${n} arquivo${n > 1 ? 's' : ''} da fila` : 'Gerar legendas'; }
+$('go').onclick = () => { if (job || busy) return; if (queue.length > 1 && queue.some(q => q.st !== 'ok')) runQueue(); else run(); };
 
 /* ---------- Interface ---------- */
 let curProv = null;
@@ -1242,21 +1332,48 @@ $('ctx').addEventListener('input', showCost);
   addEventListener('scroll', hide, true);
 })();
 let playerURL = null;
-function useFile(f) {
-  if (!f) return; file = f;
-  if (playerURL) URL.revokeObjectURL(playerURL);
-  playerURL = URL.createObjectURL(file); $('player').src = playerURL;
-  AUD = null; WV.pk = null; $('wavewrap').hidden = true; prepWave();
-  $('finfo').textContent = `${file.name} · ${(file.size / 1048576).toFixed(1)} MB`; $('finfo').classList.add('loaded');
+const DUR = new WeakMap();
+function durOf(f) {   // duração do arquivo pelos metadados, sem decodificar o áudio
+  if (!DUR.has(f)) DUR.set(f, new Promise(res => {
+    const a = document.createElement('audio'), u = URL.createObjectURL(f); let ok = false;
+    const end = v => { if (ok) return; ok = true; URL.revokeObjectURL(u); a.removeAttribute('src'); res(v); };
+    a.preload = 'metadata'; a.onloadedmetadata = () => end(isFinite(a.duration) ? a.duration : 0); a.onerror = () => end(0); setTimeout(() => end(0), 20000); a.src = u;
+  }));
+  return DUR.get(f);
 }
-$('file').onchange = e => useFile(e.target.files[0]);
+function attach(f) {   // carrega o arquivo no player sem mexer nas legendas
+  file = f; durSec = 0;
+  if (playerURL) URL.revokeObjectURL(playerURL);
+  playerURL = URL.createObjectURL(f); $('player').src = playerURL;
+  AUD = null; WV.pk = null; $('wavewrap').hidden = true; $('wavemsg').textContent = ''; if (!busy) prepWave();   // na fila, a onda sonora só é gerada no fim
+  $('finfo').textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`; $('finfo').classList.add('loaded');
+  durOf(f).then(d => { if (file === f && d && !durSec) { durSec = d; showCost(); } }); showCost(); goLabel();
+}
+function detach() {
+  file = null; durSec = 0; if (playerURL) URL.revokeObjectURL(playerURL); playerURL = null; $('player').removeAttribute('src'); $('player').load();
+  AUD = null; WV.pk = null; $('wavewrap').hidden = true; $('wavemsg').textContent = '';
+  $('finfo').innerHTML = 'Nenhum arquivo escolhido<br>(áudio ou vídeo)'; $('finfo').classList.remove('loaded'); showCost(); goLabel();
+}
+const isMedia = f => /^(audio|video)\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|mp4|m4v|mkv|mov|webm|avi|wma|mpeg|mpga)$/i.test(f.name);
+async function useFiles(list) {
+  const F = [...list].filter(isMedia); $('file').value = ''; if (!list.length) return;
+  if (job || busy) return status('Espere a transcrição terminar para trocar de arquivo.', 1);
+  if (!F.length) { $('finfo').textContent = 'Esse arquivo não parece ser áudio ou vídeo.'; $('finfo').classList.remove('loaded'); return; }
+  queue = F.length > 1 ? F.map(f => ({f, st: '', jid: null})) : [];
+  queue.forEach(q => durOf(q.f).then(d => { q.dur = d; showCost(); }));
+  const skip = list.length - F.length, note = skip ? ` ${skip} arquivo${skip > 1 ? 's' : ''} ignorado${skip > 1 ? 's' : ''} (não ${skip > 1 ? 'são' : 'é'} áudio nem vídeo).` : '';
+  if (jid && F.length === 1 && F[0].name === jname) { attach(F[0]); status(note.trim()); }   // arquivo do trabalho aberto
+  else { const had = jid; await closeWork(); attach(F[0]); status(((had ? 'O trabalho anterior continua em Trabalhos salvos.' : '') + note).trim()); }
+  drawQueue(); goLabel(); showCost();
+}
+$('file').onchange = e => useFiles([...e.target.files]);
 $('drop').onclick = () => $('file').click();
 $('drop').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } };
 ['dragenter', 'dragover'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.remove('over'); }));
-$('drop').addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (!f) return; if (/^(audio|video)\//.test(f.type) || /\.(mp3|wav|m4a|aac|ogg|opus|flac|mp4|mkv|mov|webm|avi)$/i.test(f.name)) useFile(f); else { $('finfo').textContent = 'Esse arquivo não parece ser áudio ou vídeo.'; $('finfo').classList.remove('loaded'); } });
+$('drop').addEventListener('drop', e => useFiles([...e.dataTransfer.files]));
 addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => { if (!e.target.closest('#drop')) e.preventDefault(); });   // soltar fora da caixa não abre o arquivo no navegador
-$('player').addEventListener('loadedmetadata', () => { durSec = isFinite($('player').duration) ? $('player').duration : 0; showCost(); });
+$('player').addEventListener('loadedmetadata', () => { if (isFinite($('player').duration) && $('player').duration) { durSec = $('player').duration; showCost(); } });
 $('engine').onchange = () => {
   showCost(); const v = $('engine').value; $('localBox').hidden = v !== 'local'; $('cloudBox').hidden = v === 'local';
   $('ctxBox').hidden = !CTXTIP[v]; if (CTXTIP[v]) $('ctxTip').dataset.tip = CTXTIP[v];
@@ -1272,7 +1389,33 @@ if (window.showDirectoryPicker) {
 } else $('mrow').hidden = true;
 if (navigator.gpu) $('gpuinfo').textContent = 'WebGPU disponível neste navegador.';
 else { $('model').selectedIndex = 1; $('gpuinfo').textContent = 'Sem WebGPU: usa a CPU (mais lento) e o Turbo fica indisponível.'; }
-kv('get', 'sessao').then(offerSaved).catch(() => {});   // transcrição salva automaticamente na última sessão
+/* ---------- Predefinições (por série) ---------- */
+const PRE = ['lang', 'maxc', 'cps', 'mind', 'maxd', 'maxl', 'gap', 'pause', 'resp', 'engine', 'model', 'ctx'];
+const SER = {get() { try { return JSON.parse(localStorage.getItem('transcriacaoPredef')) || {}; } catch (e) { return {}; } }, put(o) { try { localStorage.setItem('transcriacaoPredef', JSON.stringify(o)); } catch (e) {} }};
+function drawSeries(v = '') { $('serie').innerHTML = '<option value="">Nenhuma</option>' + Object.keys(SER.get()).sort((a, b) => a.localeCompare(b)).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join(''); $('serie').value = v; $('serDel').disabled = !v; }
+$('serie').onchange = () => {
+  const n = $('serie').value, p = SER.get()[n]; $('serDel').disabled = !n; if (!p) return;
+  for (const k of PRE) if (p[k] != null && $(k)) $(k).value = p[k]; if (p.events != null) $('events').checked = p.events;
+  $('engine').onchange(); status(`Predefinição "${n}" aplicada.`);
+};
+$('serSave').onclick = () => {
+  const n = (prompt('Nome da predefinição (por exemplo, o nome da série):', $('serie').value) || '').trim().slice(0, 60); if (!n) return;
+  const o = SER.get(); if (o[n] && n !== $('serie').value && !confirm(`Já existe "${n}". Substituir?`)) return;
+  o[n] = {events: $('events').checked}; for (const k of PRE) o[n][k] = $(k).value; SER.put(o); drawSeries(n); status(`Predefinição "${n}" salva.`);
+};
+$('serDel').onclick = () => { const n = $('serie').value; if (!n || !confirm(`Excluir a predefinição "${n}"?`)) return; const o = SER.get(); delete o[n]; SER.put(o); drawSeries(); };
+drawSeries();
+addEventListener('beforeunload', e => { if (job || busy) e.preventDefault(); });   // avisa antes de fechar a aba no meio de uma transcrição
+(async () => {   // traz a transcrição salva pelas versões anteriores, que guardavam uma só
+  try {
+    const d = await kv('get', 'sessao');
+    if (d && d.cues && d.cues.length) { const id = newId(), fname = d.fname || '', eng = d.engine || '';
+      await kv('set', 'job:' + id, {v: 2, fname, eng, words: d.words || [], cues: d.cues, lang: d.lang, cfg: d.cfg});
+      await kv('set', 'meta:' + id, {id, fname, eng, at: d.at || Date.now(), n: d.cues.length, bad: 0}); }
+    if (d !== undefined) await kv('del', 'sessao');
+  } catch (e) {}
+  drawJobs();
+})();
 </script>
 </body>
 </html>
